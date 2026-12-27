@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LuxeStay Grand — Hotel Room Booking System</title>
+  <style>
+    :root {
+      --navy: #0f172a; --navy-light: #1e293b; --teal: #0d9488; --teal-dark: #0f766e;
+      --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --border: #e2e8f0; --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .navbar {
+      background: var(--navy); color: #fff; padding: 0 28px; height: 66px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+    .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--teal), #14b8a6); display: grid; place-items: center; font-size: 18px; }
+    .brand span { color: #2dd4bf; }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn { background: transparent; color: #cbd5e1; border: none; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.2s; }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--teal); color: #fff; }
+    .role-badge { font-size: 12px; padding: 5px 11px; border-radius: 20px; font-weight: 700; background: #334155; color: #e2e8f0; }
+    .role-badge.admin { background: #f59e0b; color: #0f172a; }
+
+    .hero { background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%); color: #fff; padding: 34px 28px 66px; }
+    .hero-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .hero p { color: #cbd5e1; font-size: 14px; }
+
+    .wrapper { max-width: 1200px; margin: -42px auto 40px; padding: 0 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 4px 16px rgba(15,23,42,0.06); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .stat-value { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .stat-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: #f0fdfa; color: var(--teal); }
+
+    .section { display: none; animation: fadeIn 0.25s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border-radius: 14px; padding: 22px; box-shadow: 0 2px 10px rgba(15,23,42,0.05); border: 1px solid var(--border); margin-bottom: 20px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 17px; font-weight: 700; color: var(--navy); }
+    .tag { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: #e0f2fe; color: #0369a1; }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin: 12px 0 5px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    input:focus, select:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+
+    .btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 6px 12px; font-size: 12px; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .mt-12 { margin-top: 14px; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
+    .filter-bar > div { flex: 1; min-width: 140px; }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+    .room-card { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .room-banner { height: 110px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(135deg, #1e293b, #0f766e); }
+    .room-banner.Deluxe { background: linear-gradient(135deg, #78350f, #d97706); }
+    .room-banner.Non-AC { background: linear-gradient(135deg, #334155, #64748b); }
+    .room-top { display: flex; justify-content: space-between; align-items: center; }
+    .room-type-badge { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .status-pill { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .status-avail { background: #dcfce7; color: #166534; }
+    .status-booked { background: #fee2e2; color: #991b1b; }
+    .room-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .room-price { font-size: 22px; font-weight: 800; color: var(--navy); }
+    .room-price span { font-size: 13px; font-weight: 500; color: var(--muted); }
+
+    .booking-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 820px) { .booking-layout { grid-template-columns: 1fr; } }
+    .amenity-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .amenity-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; font-size: 13px; margin: 0; }
+    .amenity-chip input { width: auto; accent-color: var(--teal); }
+    .bill-box { background: #0f172a; color: #fff; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 86px; }
+    .bill-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; color: #cbd5e1; }
+    .bill-total { display: flex; justify-content: space-between; padding-top: 10px; font-size: 22px; font-weight: 800; color: #2dd4bf; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; place-items: center; z-index: 200; padding: 16px; }
+    .modal-backdrop.open { display: grid; }
+    .modal { background: #fff; border-radius: 16px; max-width: 440px; width: 100%; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .invoice-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: #fff; padding: 13px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; z-index: 300; border-left: 4px solid #2dd4bf; }
+    #toast.error { border-left-color: #dc2626; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="brand">
+      <div class="brand-icon">🏨</div>
+      Luxe<span>Stay</span> Grand
+    </div>
+    <div class="nav-right">
+      <div class="nav-tabs">
+        <button class="nav-btn active" onclick="switchTab('rooms', this)">Rooms</button>
+        <button class="nav-btn" onclick="switchTab('book', this)">Book a Room</button>
+        <button class="nav-btn" onclick="switchTab('bookings', this)">Bookings</button>
+        <button class="nav-btn admin-only" id="manageTabBtn" onclick="switchTab('manage', this)">Manage Hotel (Admin)</button>
+      </div>
+      <span class="role-badge" id="roleBadge">User Mode</span>
+      <button class="btn btn-outline btn-sm" id="loginBtn" onclick="openLoginModal()">Admin Login</button>
+      <button class="btn btn-danger btn-sm admin-only" id="logoutBtn" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>Hotel Room Booking & Management Portal</h1>
+        <p>Users can browse rooms & book stays. Only Admin can add rooms, manage amenities, or cancel bookings.</p>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('book', document.querySelectorAll('.nav-btn')[1])">+ Book a Room</button>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <section class="stats-grid">
+      <div class="stat-card"><div><div class="stat-label">Available Rooms</div><div class="stat-value" id="statRooms">0</div></div><div class="stat-icon">🛏️</div></div>
+      <div class="stat-card"><div><div class="stat-label">Registered Guests</div><div class="stat-value" id="statGuests">0</div></div><div class="stat-icon">👤</div></div>
+      <div class="stat-card"><div><div class="stat-label">Total Bookings (HQL)</div><div class="stat-value" id="statBookings">0</div></div><div class="stat-icon">📅</div></div>
+      <div class="stat-card"><div><div class="stat-label">Total Revenue</div><div class="stat-value" id="statRevenue">₹0</div></div><div class="stat-icon">₹</div></div>
+    </section>
+
+    <!-- TAB 1: ROOMS -->
+    <section id="tab-rooms" class="section active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Explore Available Rooms</div>
+          <span class="tag">HQL Price Filter</span>
+        </div>
+        <div class="filter-bar">
+          <div><label style="margin-top:0;">Min Price (₹)</label><input id="minPrice" type="number" placeholder="e.g. 500"></div>
+          <div><label style="margin-top:0;">Max Price (₹)</label><input id="maxPrice" type="number" placeholder="e.g. 5000"></div>
+          <div style="flex:0 0 auto; display:flex; gap:8px;">
+            <button class="btn btn-primary" onclick="searchRooms()">Filter</button>
+            <button class="btn btn-outline" onclick="resetRoomFilter()">Reset</button>
+          </div>
+        </div>
+        <div class="pill-group">
+          <button class="pill active" onclick="filterByType('ALL', this)">All Types</button>
+          <button class="pill" onclick="filterByType('AC', this)">AC</button>
+          <button class="pill" onclick="filterByType('Deluxe', this)">Deluxe</button>
+          <button class="pill" onclick="filterByType('Non-AC', this)">Non-AC</button>
+        </div>
+        <div class="room-grid" id="roomsGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BOOK A ROOM -->
+    <section id="tab-book" class="section">
+      <div class="booking-layout">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title">Create Room Reservation</div>
+            <span class="tag">Duplicate Protected</span>
+          </div>
+          <form id="bookingForm" autocomplete="off">
+            <!-- Admin Mode: Existing Guest Dropdown -->
+            <div id="adminGuestSection" style="display:none;">
+              <label>Select Guest (Admin)</label>
+              <select name="guestId" id="guestSelect" onchange="updateBill()">
+                <option value="">-- Select a Guest --</option>
+              </select>
+            </div>
+
+            <!-- User Mode: Enter Own Details with Format Validation -->
+            <div id="userGuestSection">
+              <label>Your Full Name</label>
+              <input name="guestName" id="uName" placeholder="Enter your full name">
+              <label>Phone Number</label>
+              <input name="phone" id="uPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+              <label>ID Proof Type</label>
+              <select name="proofType" id="uProofType" onchange="updateProofRules('uProofType','uProofNumber')">
+                <option value="Aadhaar">Aadhaar</option>
+                <option value="Passport">Passport</option>
+                <option value="Driving License">Driving License</option>
+              </select>
+              <label>ID Proof Number</label>
+              <input name="proofNumber" id="uProofNumber" maxlength="12" inputmode="numeric" placeholder="12-digit Aadhaar number" oninput="sanitizeProofInput('uProofType','uProofNumber')">
+            </div>
+
+            <label>Select Available Room</label>
+            <select name="roomId" id="roomSelect" required onchange="updateBill()">
+              <option value="">-- Select a Room --</option>
+            </select>
+            <label>Number of Nights</label>
+            <input name="days" id="daysInput" type="number" min="1" value="1" required oninput="updateBill()">
+            <label>Select Amenities (Optional)</label>
+            <div class="amenity-chips" id="amenityCheckboxes"></div>
+            <button type="submit" id="bookSubmitBtn" class="btn btn-primary mt-12" style="width:100%; justify-content:center; padding:12px;">
+              Confirm Booking
+            </button>
+          </form>
+        </div>
+        <div class="bill-box">
+          <div>
+            <h3 style="font-size:18px; margin-bottom:6px;">Live Bill Summary</h3>
+            <p style="font-size:13px; color:#94a3b8; margin-bottom:14px;">Auto-calculated before confirmation</p>
+            <div class="bill-row"><span>Selected Room</span><strong id="billRoom">—</strong></div>
+            <div class="bill-row"><span>Room Rate × Nights</span><strong id="billRoomCost">₹0.00</strong></div>
+            <div class="bill-row"><span>Selected Amenities</span><strong id="billAmenityCost">₹0.00</strong></div>
+          </div>
+          <div class="bill-total"><span>Grand Total</span><span id="billGrandTotal">₹0.00</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ALL BOOKINGS -->
+    <section id="tab-bookings" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">All Reservations</div>
+          <button class="btn btn-outline btn-sm" onclick="refreshAll()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Guest</th><th>Room</th><th>Check-In</th><th>Nights</th><th>Amenities</th><th>Total</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="bookingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADMIN PANEL -->
+    <section id="tab-manage" class="section">
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Add New Room</div><span class="tag">Admin Only</span></div>
+          <form id="roomForm">
+            <label>Room Number</label><input name="roomNumber" placeholder="e.g. 204" required>
+            <label>Room Category</label>
+            <select name="roomType"><option value="AC">AC</option><option value="Deluxe">Deluxe</option><option value="Non-AC">Non-AC</option></select>
+            <label>Price per Night (₹)</label><input name="price" type="number" step="0.01" placeholder="e.g. 2500" required>
+            <button type="submit" class="btn btn-primary mt-12" style="width:100%; justify-content:center;">Save Room</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Register Guest</div><span class="tag">Admin Only</span></div>
+          <form id="guestForm" autocomplete="off">
+            <label>Guest Full Name</label>
+            <input name="name" placeholder="Enter full name" required>
+            <label>Phone Number</label>
+            <input name="phone" id="aPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required>
+            <label>ID Proof Type</label>
+            <select name="proofType" id="aProofType" onchange="updateProofRules('aProofType','aProofNumber')">
+              <option value="Aadhaar">Aadhaar</option>
+              <option value="Passport">Passport</option>
+              <option value="Driving License">Driving License</option>
+            </select>
+            <label>ID Proof Number</label>
+            <input name="proofNumber" id="aProofNumber" maxlength="12" inputmode="numeric" placeholder="12-digit Aadhaar number" oninput="sanitizeProofInput('aProofType','aProofNumber')" required>
+            <button type="submit" class="btn btn-primary mt-12" style="width:100%; justify-content:center;">Register Guest</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Add Amenity</div><span class="tag">Admin Only</span></div>
+          <form id="amenityForm">
+            <label>Amenity Name</label><input name="name" placeholder="e.g. WiFi, Breakfast, Spa" required>
+            <label>Extra Cost (₹)</label><input name="cost" type="number" step="0.01" placeholder="e.g. 400" required>
+            <button type="submit" class="btn btn-primary mt-12" style="width:100%; justify-content:center;">Add Amenity</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Change Admin Credentials -->
+      <div class="card" style="max-width: 460px;">
+        <div class="card-header">
+          <div class="card-title">Change Admin Username & Password</div>
+          <span class="tag">Security</span>
+        </div>
+        <form id="credForm" autocomplete="off">
+          <label>Current Password</label>
+          <input name="currentPassword" type="password" placeholder="Enter current password" autocomplete="new-password" required>
+          <label>New Username</label>
+          <input name="newUsername" placeholder="Enter new username" autocomplete="off" required>
+          <label>New Password</label>
+          <input name="newPassword" type="password" placeholder="Min 4 characters" autocomplete="new-password" required>
+          <button type="submit" class="btn btn-dark mt-12" style="width:100%; justify-content:center;">
+            Update Credentials
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin Login Modal (No Default Hint & Autofill Blocked) -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="font-size:20px; color:var(--navy);">Admin Login</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeLoginModal()">✕</button>
+      </div>
+      <form id="loginForm" autocomplete="off">
+        <label>Username</label>
+        <input name="username" id="adminUserInput" type="text" placeholder="Enter username" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
+        <label>Password</label>
+        <input name="password" id="adminPassInput" type="password" placeholder="Enter password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
+        <button type="submit" class="btn btn-primary mt-12" style="width:100%; justify-content:center;">Login as Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="font-size:20px; color:var(--navy);">Booking Receipt</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="invoiceBody"></div>
+      <div style="display:flex; gap:10px; margin-top:20px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal()">Close</button>
+        <button class="btn btn-dark" onclick="window.print()">🖨️ Print</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    let allRooms = [], currentDisplayedRooms = [], allGuests = [], allAmenities = [], allBookings = [];
+    let adminToken = localStorage.getItem('adminToken') || '';
+    let toastTimer = null;
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateProofRules(typeId, inputId) {
+      const type = document.getElementById(typeId).value;
+      const input = document.getElementById(inputId);
+      input.value = '';
+      if (type === 'Aadhaar') {
+        input.maxLength = 12;
+        input.setAttribute('inputmode', 'numeric');
+        input.placeholder = '12-digit Aadhaar number';
+      } else if (type === 'Passport') {
+        input.maxLength = 8;
+        input.setAttribute('inputmode', 'text');
+        input.placeholder = '1 letter + 7 digits';
+      } else {
+        input.maxLength = 15;
+        input.setAttribute('inputmode', 'text');
+        input.placeholder = '15-char Driving License';
+      }
+    }
+
+    function sanitizeProofInput(typeId, inputId) {
+      const type = document.getElementById(typeId).value;
+      const input = document.getElementById(inputId);
+      if (type === 'Aadhaar') {
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 12);
+      } else {
+        input.value = input.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, type === 'Passport' ? 8 : 15);
+      }
+    }
+
+    function validateGuestInputs(name, phone, proofType, proofNumber) {
+      if (!name) return 'Please enter full name!';
+      if (!/^[6-9][0-9]{9}$/.test(phone)) {
+        return 'Enter a valid 10-digit mobile number (starting with 6-9)!';
+      }
+      if (proofType === 'Aadhaar' && !/^[2-9][0-9]{11}$/.test(proofNumber)) {
+        return 'Enter a valid 12-digit Aadhaar number (starting with 2-9)!';
+      }
+      if (proofType === 'Passport' && !/^[A-Z][0-9]{7}$/.test(proofNumber)) {
+        return 'Enter a valid Passport number (1 letter + 7 digits)!';
+      }
+      if (proofType === 'Driving License' && !/^[A-Z]{2}[0-9]{13}$/.test(proofNumber)) {
+        return 'Enter a valid 15-character Driving License number!';
+      }
+      return null;
+    }
+
+    function applyRoleUI() {
+      const isAdmin = Boolean(adminToken);
+      document.body.classList.toggle('is-admin', isAdmin);
+      document.getElementById('roleBadge').textContent = isAdmin ? 'Admin Mode' : 'User Mode';
+      document.getElementById('roleBadge').classList.toggle('admin', isAdmin);
+      document.getElementById('loginBtn').style.display = isAdmin ? 'none' : 'inline-flex';
+      document.getElementById('adminGuestSection').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('userGuestSection').style.display = isAdmin ? 'none' : 'block';
+
+      if (!isAdmin && document.getElementById('tab-manage').classList.contains('active')) {
+        switchTab('rooms', document.querySelectorAll('.nav-btn')[0]);
+      }
+      renderBookingsTable();
+    }
+
+    function openLoginModal() {
+      const form = document.getElementById('loginForm');
+      const userEl = document.getElementById('adminUserInput');
+      const passEl = document.getElementById('adminPassInput');
+      form.reset();
+      userEl.value = '';
+      passEl.value = '';
+      userEl.setAttribute('readonly', 'readonly');
+      passEl.setAttribute('readonly', 'readonly');
+      document.getElementById('loginModal').classList.add('open');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.remove('open');
+    }
+
+    document.getElementById('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          body: new URLSearchParams(new FormData(e.target))
+        });
+        const data = await res.json();
+        if (data.success) {
+          adminToken = data.token;
+          localStorage.setItem('adminToken', adminToken);
+          closeLoginModal();
+          e.target.reset();
+          applyRoleUI();
+          showToast('Logged in as Admin!');
+        } else {
+          showToast(data.message || 'Login failed!', true);
+        }
+      } catch (err) {
+        showToast('Server error during login. Please restart server.', true);
+      }
+    };
+
+    function logoutAdmin() {
+      adminToken = '';
+      localStorage.removeItem('adminToken');
+      applyRoleUI();
+      showToast('Logged out! Switched to User Mode.');
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.toggle('error', isError);
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3400);
+    }
+
+    async function postForm(url, data) {
+      const headers = adminToken ? { 'X-Admin-Token': adminToken } : {};
+      const res = await fetch(url, { method: 'POST', headers, body: new URLSearchParams(data) });
+      const text = await res.text();
+      showToast(text, !res.ok);
+      if (res.ok || res.status === 409) {
+        await refreshAll();
+      }
+      return res.ok;
+    }
+
+    document.getElementById('roomForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (await postForm('/api/rooms', new FormData(e.target))) e.target.reset();
+    };
+
+    document.getElementById('guestForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get('name') || '').trim();
+      const phone = String(fd.get('phone') || '').replace(/[\s-]/g, '');
+      const proofType = String(fd.get('proofType') || 'Aadhaar').trim();
+      const proofNumber = String(fd.get('proofNumber') || '').replace(/[\s-]/g, '').toUpperCase();
+
+      const err = validateGuestInputs(name, phone, proofType, proofNumber);
+      if (err) {
+        showToast(err, true);
+        return;
+      }
+
+      fd.set('name', name);
+      fd.set('phone', phone);
+      fd.set('proofNumber', proofNumber);
+      if (await postForm('/api/guests', fd)) {
+        e.target.reset();
+        updateProofRules('aProofType', 'aProofNumber');
+      }
+    };
+
+    document.getElementById('amenityForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (await postForm('/api/amenities', new FormData(e.target))) e.target.reset();
+    };
+
+    document.getElementById('credForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const ok = await postForm('/api/admin/credentials', new FormData(e.target));
+      if (ok) {
+        e.target.reset();
+        setTimeout(() => logoutAdmin(), 1500);
+      }
+    };
+
+    document.getElementById('bookingForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('bookSubmitBtn');
+      const isAdmin = Boolean(adminToken);
+      const roomVal = document.getElementById('roomSelect').value;
+
+      if (!roomVal) {
+        showToast('Please select an available room!', true);
+        return;
+      }
+
+      const fd = new FormData(e.target);
+
+      if (isAdmin) {
+        if (!document.getElementById('guestSelect').value) {
+          showToast('Please select a registered guest!', true);
+          return;
+        }
+      } else {
+        const name = document.getElementById('uName').value.trim();
+        const phone = document.getElementById('uPhone').value.replace(/[\s-]/g, '');
+        const proofType = document.getElementById('uProofType').value;
+        const proofNo = document.getElementById('uProofNumber').value.replace(/[\s-]/g, '').toUpperCase();
+        const err = validateGuestInputs(name, phone, proofType, proofNo);
+        if (err) {
+          showToast(err, true);
+          return;
+        }
+        fd.set('guestName', name);
+        fd.set('phone', phone);
+        fd.set('proofNumber', proofNo);
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      try {
+        const checked = [...document.querySelectorAll('input[name="amenityId"]:checked')].map(c => c.value);
+        fd.set('amenityIds', checked.join(','));
+        const endpoint = isAdmin ? '/api/bookings' : '/api/bookings/user';
+        const ok = await postForm(endpoint, fd);
+        if (ok) {
+          e.target.reset();
+          updateProofRules('uProofType', 'uProofNumber');
+          document.querySelectorAll('input[name="amenityId"]').forEach(c => { c.checked = false; });
+          document.getElementById('daysInput').value = 1;
+          document.getElementById('roomSelect').value = '';
+          document.getElementById('guestSelect').value = '';
+          updateBill();
+          switchTab('bookings', document.querySelectorAll('.nav-btn')[2]);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm Booking';
+      }
+    };
+
+    function quickBook(roomId) {
+      switchTab('book', document.querySelectorAll('.nav-btn')[1]);
+      document.getElementById('roomSelect').value = String(roomId);
+      updateBill();
+    }
+
+    function updateBill() {
+      const roomVal = document.getElementById('roomSelect').value;
+      const days = Math.max(1, Number(document.getElementById('daysInput').value) || 1);
+      const room = roomVal ? allRooms.find(r => r.id === Number(roomVal)) : null;
+      const roomCost = room ? room.pricePerNight * days : 0;
+      document.getElementById('billRoom').textContent = room ? `Room ${room.roomNumber} (${room.roomType})` : '—';
+
+      let amenityCost = 0;
+      document.querySelectorAll('input[name="amenityId"]:checked').forEach(cb => {
+        const am = allAmenities.find(a => a.id === Number(cb.value));
+        if (am) amenityCost += am.extraCost;
+      });
+      document.getElementById('billRoomCost').textContent = `₹${roomCost.toFixed(2)}`;
+      document.getElementById('billAmenityCost').textContent = `₹${amenityCost.toFixed(2)}`;
+      document.getElementById('billGrandTotal').textContent = `₹${(roomCost + amenityCost).toFixed(2)}`;
+    }
+
+    async function loadAvailableRooms() {
+      const selectEl = document.getElementById('roomSelect');
+      const prevVal = selectEl.value;
+      allRooms = await (await fetch('/api/rooms/available')).json();
+      currentDisplayedRooms = [...allRooms];
+      document.getElementById('statRooms').textContent = allRooms.length;
+      renderRoomCards(currentDisplayedRooms);
+      selectEl.innerHTML = allRooms.length
+        ? '<option value="">-- Select a Room --</option>' +
+          allRooms.map(r => `<option value="${r.id}">Room ${escHtml(r.roomNumber)} — ${escHtml(r.roomType)} (₹${r.pricePerNight}/night)</option>`).join('')
+        : '<option value="">No available rooms</option>';
+      selectEl.value = (prevVal && allRooms.some(r => String(r.id) === prevVal)) ? prevVal : '';
+      updateBill();
+    }
+
+    async function searchRooms() {
+      const min = document.getElementById('minPrice').value || 0;
+      const max = document.getElementById('maxPrice').value || 999999;
+      currentDisplayedRooms = await (await fetch(`/api/rooms/search?min=${encodeURIComponent(min)}&max=${encodeURIComponent(max)}`)).json();
+      renderRoomCards(currentDisplayedRooms);
+    }
+
+    function resetRoomFilter() {
+      document.getElementById('minPrice').value = '';
+      document.getElementById('maxPrice').value = '';
+      document.querySelectorAll('.pill').forEach((p, i) => p.classList.toggle('active', i === 0));
+      loadAvailableRooms();
+    }
+
+    function filterByType(type, btn) {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderRoomCards(type === 'ALL' ? currentDisplayedRooms : currentDisplayedRooms.filter(r => r.roomType === type));
+    }
+
+    function renderRoomCards(rooms) {
+      const grid = document.getElementById('roomsGrid');
+      if (!rooms.length) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No available rooms found.</div>';
+        return;
+      }
+      grid.innerHTML = rooms.map(r => `
+        <div class="room-card">
+          <div class="room-banner ${escHtml(r.roomType)}">
+            <div class="room-top">
+              <span class="room-type-badge">${escHtml(r.roomType)}</span>
+              <span class="status-pill ${r.available ? 'status-avail' : 'status-booked'}">${r.available ? 'Available' : 'Booked'}</span>
+            </div>
+            <div style="font-size:20px; font-weight:800;">Room #${escHtml(r.roomNumber)}</div>
+          </div>
+          <div class="room-body">
+            <div class="room-price">₹${r.pricePerNight} <span>/ night</span></div>
+            ${r.available
+              ? `<button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="quickBook(${r.id})">Book This Room →</button>`
+              : `<button class="btn btn-outline" style="width:100%; justify-content:center;" disabled>Occupied</button>`}
+          </div>
+        </div>`).join('');
+    }
+
+    async function loadGuests() {
+      const selectEl = document.getElementById('guestSelect');
+      const prevVal = selectEl.value;
+      allGuests = await (await fetch('/api/guests')).json();
+      document.getElementById('statGuests').textContent = allGuests.length;
+      selectEl.innerHTML = allGuests.length
+        ? '<option value="">-- Select a Guest --</option>' +
+          allGuests.map(g => `<option value="${g.id}">${escHtml(g.name)} (${escHtml(g.phone)})</option>`).join('')
+        : '<option value="">No guests registered</option>';
+      selectEl.value = (prevVal && allGuests.some(g => String(g.id) === prevVal)) ? prevVal : '';
+    }
+
+    async function loadAmenities() {
+      allAmenities = await (await fetch('/api/amenities')).json();
+      document.getElementById('amenityCheckboxes').innerHTML = allAmenities.length
+        ? allAmenities.map(a => `<label class="amenity-chip"><input type="checkbox" name="amenityId" value="${a.id}" onchange="updateBill()"><span>${escHtml(a.name)} (+₹${a.extraCost})</span></label>`).join('')
+        : '<span style="color:var(--muted); font-size:13px;">No amenities added yet.</span>';
+    }
+
+    async function loadBookings() {
+      allBookings = await (await fetch('/api/bookings')).json();
+      document.getElementById('statBookings').textContent = await (await fetch('/api/bookings/count')).text();
+      const revenue = allBookings.reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+      document.getElementById('statRevenue').textContent = '₹' + revenue.toLocaleString('en-IN');
+      renderBookingsTable();
+    }
+
+    function renderBookingsTable() {
+      const isAdmin = Boolean(adminToken);
+      document.getElementById('bookingsTable').innerHTML = allBookings.length
+        ? allBookings.map(b => `
+            <tr>
+              <td><strong>#${b.id}</strong></td><td>${escHtml(b.guestName)}</td><td>Room ${escHtml(b.roomNumber)}</td>
+              <td>${escHtml(b.checkInDate)}</td><td>${b.days}</td><td>${escHtml(b.amenities || 'None')}</td>
+              <td><strong>₹${b.totalAmount}</strong></td>
+              <td style="display:flex; gap:6px;">
+                <button class="btn btn-outline btn-sm" onclick="openReceipt(${b.id})">Receipt</button>
+                ${isAdmin ? `<button class="btn btn-danger" onclick="cancelBooking(${b.id})">Cancel</button>` : ''}
+              </td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="empty-state">No bookings yet.</td></tr>';
+    }
+
+    async function cancelBooking(id) {
+      if (!confirm('Cancel Booking #' + id + '?')) return;
+      await postForm('/api/bookings/cancel', { bookingId: id });
+    }
+
+    function openReceipt(bookingId) {
+      const b = allBookings.find(x => x.id === bookingId);
+      if (!b) return;
+      document.getElementById('invoiceBody').innerHTML = `
+        <div class="invoice-row"><span>Booking ID</span><strong>#${b.id}</strong></div>
+        <div class="invoice-row"><span>Guest Name</span><strong>${escHtml(b.guestName)}</strong></div>
+        <div class="invoice-row"><span>Room Number</span><strong>Room ${escHtml(b.roomNumber)}</strong></div>
+        <div class="invoice-row"><span>Check-In Date</span><strong>${escHtml(b.checkInDate)}</strong></div>
+        <div class="invoice-row"><span>Duration</span><strong>${b.days} Night(s)</strong></div>
+        <div class="invoice-row"><span>Amenities</span><strong>${escHtml(b.amenities || 'None')}</strong></div>
+        <div class="invoice-row" style="border-bottom:none; padding-top:14px; font-size:18px; color:var(--teal);">
+          <strong>Total Paid</strong><strong>₹${b.totalAmount}</strong>
+        </div>`;
+      document.getElementById('invoiceModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('invoiceModal').classList.remove('open');
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadAvailableRooms(), loadGuests(), loadAmenities(), loadBookings()]);
+    }
+
+    applyRoleUI();
+    refreshAll();
+  </script>
+</body>
+</html>
